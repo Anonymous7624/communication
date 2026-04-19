@@ -3,32 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tiny Group Chat</title>
+    <title>Group Chat</title>
     <style>
       :root {
-        color-scheme: dark light;
-        --bg: #0f1216;
-        --panel: #171b22;
+        color-scheme: dark;
+        --bg: #0c0e12;
+        --card: #151922;
         --border: #2a3140;
         --text: #e8ecf3;
-        --muted: #9aa4b5;
-        --accent: #5b8cff;
-        --accent-dim: #3d62b8;
+        --muted: #8b95a8;
+        --accent: #4d7cff;
+        --accent-dim: #355fcc;
+        --mine-bg: #2a4080;
+        --mine-border: #3d5cad;
         --danger: #ff6b6b;
-        --bubble: #222833;
-      }
-      @media (prefers-color-scheme: light) {
-        :root {
-          --bg: #f4f6fa;
-          --panel: #ffffff;
-          --border: #d7dde8;
-          --text: #141820;
-          --muted: #5c6575;
-          --accent: #2f6fed;
-          --accent-dim: #2557c4;
-          --danger: #c62828;
-          --bubble: #eef1f7;
-        }
       }
       * {
         box-sizing: border-box;
@@ -40,216 +28,269 @@
           sans-serif;
         background: var(--bg);
         color: var(--text);
-        display: flex;
-        flex-direction: column;
       }
-      header {
-        padding: 0.75rem 1rem;
-        border-bottom: 1px solid var(--border);
-        background: var(--panel);
+      /* Screen 1: password gate */
+      .gate-screen {
+        min-height: 100vh;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-      }
-      header h1 {
-        margin: 0;
-        font-size: 1.05rem;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-      }
-      main {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        max-width: 720px;
-        width: 100%;
-        margin: 0 auto;
-        padding: 0.75rem 1rem 1rem;
-        min-height: 0;
-      }
-      .gate,
-      .chat {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-      }
-      .gate {
         justify-content: center;
-        gap: 0.75rem;
-        max-width: 360px;
-        margin: 0 auto;
+        padding: 1.25rem;
+      }
+      .gate-card {
         width: 100%;
+        max-width: 320px;
+        padding: 1.25rem 1.35rem;
+        border-radius: 12px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
       }
-      label {
-        font-size: 0.85rem;
+      .gate-card label {
+        display: block;
+        font-size: 0.9rem;
         color: var(--muted);
+        margin-bottom: 0.4rem;
       }
-      input[type="password"],
-      input[type="text"] {
+      .gate-card input[type="password"] {
         width: 100%;
         padding: 0.65rem 0.75rem;
         border-radius: 8px;
         border: 1px solid var(--border);
-        background: var(--panel);
+        background: var(--bg);
         color: var(--text);
         font-size: 1rem;
       }
-      input:focus {
+      .gate-card input:focus {
         outline: 2px solid var(--accent);
         outline-offset: 1px;
       }
-      button {
+      .gate-card button {
+        width: 100%;
+        margin-top: 0.85rem;
+        font: inherit;
+        cursor: pointer;
+        border-radius: 8px;
+        border: 1px solid var(--accent-dim);
+        padding: 0.6rem 0.9rem;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 600;
+      }
+      .gate-card button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .gate-error {
+        margin-top: 0.65rem;
+        font-size: 0.85rem;
+        color: var(--danger);
+        min-height: 1.2em;
+      }
+      /* Chat screen */
+      .chat-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .chat-shell header {
+        padding: 0.65rem 1rem;
+        border-bottom: 1px solid var(--border);
+        background: #11151c;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-shrink: 0;
+      }
+      .chat-shell header h1 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+      .chat-shell header button {
         font: inherit;
         cursor: pointer;
         border-radius: 8px;
         border: 1px solid var(--border);
-        padding: 0.55rem 0.9rem;
-        background: var(--panel);
+        padding: 0.45rem 0.75rem;
+        background: var(--card);
         color: var(--text);
       }
-      button.primary {
-        background: var(--accent);
-        border-color: var(--accent-dim);
-        color: #fff;
-        font-weight: 600;
-      }
-      button.primary:disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-      }
-      .row {
+      .chat-main {
+        flex: 1;
         display: flex;
-        gap: 0.5rem;
-        align-items: center;
+        flex-direction: column;
+        max-width: 640px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 0.65rem 1rem 1rem;
+        min-height: 0;
+      }
+      .name-row {
+        margin-bottom: 0.5rem;
+      }
+      .name-row label {
+        display: block;
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-bottom: 0.25rem;
+      }
+      .name-row input {
+        width: 100%;
+        padding: 0.5rem 0.65rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font-size: 0.95rem;
+      }
+      .name-row input:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
       }
       .messages {
         flex: 1;
         overflow-y: auto;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 0.65rem;
-        background: var(--panel);
         display: flex;
         flex-direction: column;
-        gap: 0.45rem;
-        min-height: 200px;
+        gap: 0.5rem;
+        min-height: 180px;
+        padding: 0.25rem 0;
       }
-      .msg {
-        padding: 0.45rem 0.6rem;
-        border-radius: 8px;
-        background: var(--bubble);
-        border: 1px solid var(--border);
+      .msg-row {
+        display: flex;
+        max-width: 85%;
+      }
+      .msg-row.mine {
+        align-self: flex-end;
+        flex-direction: row-reverse;
+      }
+      .msg-row.theirs {
+        align-self: flex-start;
+      }
+      .msg-bubble {
+        padding: 0.45rem 0.65rem;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        max-width: 100%;
+      }
+      .msg-row.mine .msg-bubble {
+        background: var(--mine-bg);
+        border-color: var(--mine-border);
+        border-bottom-right-radius: 4px;
+      }
+      .msg-row.theirs .msg-bubble {
+        border-bottom-left-radius: 4px;
       }
       .msg-meta {
-        font-size: 0.75rem;
+        font-size: 0.72rem;
         color: var(--muted);
         margin-bottom: 0.2rem;
-        display: flex;
-        justify-content: space-between;
-        gap: 0.5rem;
       }
       .msg-body {
         white-space: pre-wrap;
         word-break: break-word;
-        font-size: 0.95rem;
+        font-size: 0.92rem;
         line-height: 1.35;
+      }
+      .empty-hint {
+        align-self: center;
+        color: var(--muted);
+        font-size: 0.85rem;
+        margin-top: 1rem;
       }
       .composer {
         margin-top: 0.65rem;
         display: flex;
         gap: 0.5rem;
-        align-items: flex-end;
+        align-items: center;
       }
-      .composer textarea {
+      .composer input[type="text"] {
         flex: 1;
-        resize: vertical;
-        min-height: 2.6rem;
-        max-height: 8rem;
         padding: 0.55rem 0.65rem;
-        border-radius: 8px;
+        border-radius: 10px;
         border: 1px solid var(--border);
-        background: var(--panel);
+        background: var(--card);
         color: var(--text);
         font: inherit;
       }
-      .composer textarea:focus {
+      .composer input:focus {
         outline: 2px solid var(--accent);
         outline-offset: 1px;
       }
+      .composer button {
+        font: inherit;
+        cursor: pointer;
+        border-radius: 8px;
+        border: 1px solid var(--accent-dim);
+        padding: 0.55rem 1rem;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+      .composer button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
       .status {
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         color: var(--muted);
         margin-top: 0.35rem;
-        min-height: 1.1em;
+        min-height: 1em;
       }
-      .error {
+      .chat-error {
         color: var(--danger);
         font-size: 0.85rem;
-      }
-      .hint {
-        font-size: 0.78rem;
-        color: var(--muted);
-        line-height: 1.35;
+        margin-top: 0.35rem;
+        min-height: 1.2em;
       }
     </style>
   </head>
   <body>
-    <header>
-      <h1>Tiny Group Chat</h1>
-      <div class="row" id="header-actions" hidden>
-        <button type="button" id="logout-btn">Log out</button>
+    <div class="gate-screen" id="gate">
+      <div class="gate-card">
+        <form id="login-form">
+          <label for="password">Password:</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" />
+          <button type="submit" class="primary" id="login-btn">Submit</button>
+          <div class="gate-error" id="gate-error" aria-live="polite"></div>
+        </form>
       </div>
-    </header>
-    <main>
-      <section class="gate" id="gate">
-        <div>
-          <label for="api-base">Worker URL (no trailing slash)</label>
-          <input type="text" id="api-base" autocomplete="off" placeholder="https://your-worker.workers.dev" />
-        </div>
-        <div>
-          <label for="password">Password</label>
-          <input type="password" id="password" autocomplete="current-password" />
-        </div>
-        <p class="hint" id="gate-hint">
-          Set the Worker URL once; it is saved in this browser. Deploy the Worker and point
-          <code>ALLOWED_ORIGIN</code> at your GitHub Pages site.
-        </p>
-        <button type="button" class="primary" id="login-btn">Enter chat</button>
-        <p class="error" id="gate-error" hidden></p>
-      </section>
+    </div>
 
-      <section class="chat" id="chat" hidden>
-        <div class="row" style="margin-bottom: 0.5rem">
-          <div style="flex: 1">
-            <label for="display-name">Display name</label>
-            <input type="text" id="display-name" maxlength="64" placeholder="How you appear" />
-          </div>
+    <div class="chat-shell" id="chat" hidden>
+      <header>
+        <h1>Group chat</h1>
+        <button type="button" id="logout-btn">Log out</button>
+      </header>
+      <div class="chat-main">
+        <div class="name-row">
+          <label for="display-name">Display name</label>
+          <input type="text" id="display-name" maxlength="64" placeholder="How you appear" />
         </div>
         <div class="messages" id="messages" aria-live="polite"></div>
         <div class="composer">
-          <textarea id="message-input" rows="2" maxlength="2000" placeholder="Message the group…"></textarea>
+          <input type="text" id="message-input" maxlength="2000" placeholder="Message…" />
           <button type="button" class="primary" id="send-btn">Send</button>
         </div>
         <div class="status" id="poll-status"></div>
-        <p class="error" id="chat-error" hidden></p>
-      </section>
-    </main>
+        <div class="chat-error" id="chat-error" aria-live="polite"></div>
+      </div>
+    </div>
 
     <script>
       (function () {
-        const STORAGE_TOKEN = "tiny_chat_token";
-        const STORAGE_API = "tiny_chat_api_base";
-        const STORAGE_NAME = "tiny_chat_display_name";
+        // API base (no trailing slash). Change for production Worker URL.
+        const API_BASE_URL = "http://localhost:8787";
 
-        // Default Worker origin for local testing; override in the UI or localStorage.
-        const DEFAULT_API_BASE = "";
+        const STORAGE_TOKEN = "tiny_chat_token";
+        const STORAGE_NAME = "tiny_chat_display_name";
 
         const gate = document.getElementById("gate");
         const chat = document.getElementById("chat");
-        const headerActions = document.getElementById("header-actions");
-        const apiBaseInput = document.getElementById("api-base");
+        const loginForm = document.getElementById("login-form");
         const passwordInput = document.getElementById("password");
         const loginBtn = document.getElementById("login-btn");
         const gateError = document.getElementById("gate-error");
@@ -268,16 +309,7 @@
           return (s || "").trim().replace(/\/+$/, "");
         }
 
-        function getApiBase() {
-          const fromStorage = localStorage.getItem(STORAGE_API);
-          return normalizeApiBase(fromStorage || DEFAULT_API_BASE);
-        }
-
-        function setApiBase(v) {
-          const n = normalizeApiBase(v);
-          if (n) localStorage.setItem(STORAGE_API, n);
-          else localStorage.removeItem(STORAGE_API);
-        }
+        const apiBase = normalizeApiBase(API_BASE_URL);
 
         function getToken() {
           return localStorage.getItem(STORAGE_TOKEN) || "";
@@ -288,26 +320,26 @@
           else localStorage.removeItem(STORAGE_TOKEN);
         }
 
+        function getMyDisplayName() {
+          return (displayNameInput.value || "").trim() || localStorage.getItem(STORAGE_NAME) || "";
+        }
+
         function showGateError(msg) {
           gateError.textContent = msg || "";
-          gateError.hidden = !msg;
         }
 
         function showChatError(msg) {
           chatError.textContent = msg || "";
-          chatError.hidden = !msg;
         }
 
         function showChat() {
           gate.hidden = true;
           chat.hidden = false;
-          headerActions.hidden = false;
         }
 
         function showGate() {
           chat.hidden = true;
           gate.hidden = false;
-          headerActions.hidden = true;
           if (pollTimer) {
             clearInterval(pollTimer);
             pollTimer = null;
@@ -328,40 +360,71 @@
           }
         }
 
+        function hashHue(name) {
+          let h = 0;
+          const s = String(name || "anon");
+          for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+          return Math.abs(h) % 360;
+        }
+
+        function bubbleStyleForOther(name) {
+          const hue = hashHue(name);
+          return (
+            "background:hsl(" +
+            hue +
+            ", 38%, 22%);border-color:hsl(" +
+            hue +
+            ", 35%, 32%);"
+          );
+        }
+
+        function clearMessagesEl() {
+          while (messagesEl.firstChild) {
+            messagesEl.removeChild(messagesEl.firstChild);
+          }
+        }
+
         function renderMessages(list) {
-          messagesEl.innerHTML = "";
+          clearMessagesEl();
+          const myName = getMyDisplayName();
           if (!list.length) {
             const empty = document.createElement("div");
-            empty.className = "hint";
-            empty.textContent = "No messages yet. Say hello.";
+            empty.className = "empty-hint";
+            empty.textContent = "No messages yet.";
             messagesEl.appendChild(empty);
             return;
           }
           for (const m of list) {
-            const wrap = document.createElement("div");
-            wrap.className = "msg";
+            const from = m.from || "anon";
+            const isMine = myName !== "" && from === myName;
+            const row = document.createElement("div");
+            row.className = "msg-row " + (isMine ? "mine" : "theirs");
+            const bubble = document.createElement("div");
+            bubble.className = "msg-bubble";
+            if (!isMine) {
+              bubble.setAttribute("style", bubbleStyleForOther(from));
+            }
             const meta = document.createElement("div");
             meta.className = "msg-meta";
             const who = document.createElement("span");
-            who.textContent = m.from || "anon";
+            who.textContent = from;
             const when = document.createElement("span");
-            when.textContent = formatTime(m.ts);
+            when.textContent = " · " + formatTime(m.ts);
             meta.appendChild(who);
             meta.appendChild(when);
             const body = document.createElement("div");
             body.className = "msg-body";
             body.textContent = m.text || "";
-            wrap.appendChild(meta);
-            wrap.appendChild(body);
-            messagesEl.appendChild(wrap);
+            bubble.appendChild(meta);
+            bubble.appendChild(body);
+            row.appendChild(bubble);
+            messagesEl.appendChild(row);
           }
           messagesEl.scrollTop = messagesEl.scrollHeight;
         }
 
         async function apiFetch(path, options) {
-          const base = getApiBase();
-          if (!base) throw new Error("Set the Worker URL first.");
-          const url = base + path;
+          const url = apiBase + path;
           const headers = Object.assign({}, options && options.headers);
           if (options && options.json !== undefined) {
             headers["Content-Type"] = "application/json";
@@ -372,7 +435,9 @@
             method: options && options.method ? options.method : "GET",
             headers,
             body:
-              options && options.json !== undefined ? JSON.stringify(options.json) : options && options.body,
+              options && options.json !== undefined
+                ? JSON.stringify(options.json)
+                : options && options.body,
           });
           const text = await res.text();
           let data = null;
@@ -409,9 +474,9 @@
               if (e.status === 401) {
                 setToken("");
                 showGate();
-                showGateError("Session expired or invalid. Log in again.");
+                showGateError("Session expired. Log in again.");
               } else {
-                showChatError(e.message || "Poll failed");
+                showChatError(e.message || "Sync failed");
               }
             });
           }, 2000);
@@ -435,7 +500,7 @@
             if (e.status === 401) {
               setToken("");
               showGate();
-              showGateError("Session expired or invalid. Log in again.");
+              showGateError("Session expired. Log in again.");
             } else {
               showChatError(e.message || "Send failed");
             }
@@ -444,20 +509,18 @@
           }
         }
 
-        loginBtn.addEventListener("click", async function () {
+        async function doLogin() {
           showGateError("");
-          const base = normalizeApiBase(apiBaseInput.value);
           const password = passwordInput.value;
-          if (!base) {
-            showGateError("Enter your Worker URL.");
-            return;
-          }
           if (!password) {
             showGateError("Enter the password.");
             return;
           }
+          if (!apiBase) {
+            showGateError("App misconfigured (API URL).");
+            return;
+          }
           setToken("");
-          setApiBase(base);
           loginBtn.disabled = true;
           try {
             const data = await apiFetch("/login", {
@@ -472,10 +535,19 @@
             startPolling();
           } catch (e) {
             setToken("");
-            showGateError(e.message || "Login failed");
+            if (e.status === 401) {
+              showGateError("Wrong password");
+            } else {
+              showGateError(e.message || "Login failed");
+            }
           } finally {
             loginBtn.disabled = false;
           }
+        }
+
+        loginForm.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          doLogin();
         });
 
         logoutBtn.addEventListener("click", function () {
@@ -486,18 +558,27 @@
 
         sendBtn.addEventListener("click", sendMessage);
         messageInput.addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter" && !ev.shiftKey) {
+          if (ev.key === "Enter") {
             ev.preventDefault();
             sendMessage();
           }
         });
 
-        apiBaseInput.value = getApiBase();
+        displayNameInput.addEventListener("input", function () {
+          const j = lastMessagesJson;
+          if (!j) return;
+          try {
+            renderMessages(JSON.parse(j) || []);
+          } catch {
+            /* ignore */
+          }
+        });
+
         const savedName = localStorage.getItem(STORAGE_NAME);
         if (savedName) displayNameInput.value = savedName;
 
         const existing = getToken();
-        if (existing && getApiBase()) {
+        if (existing && apiBase) {
           showChat();
           refreshMessages()
             .then(function () {
