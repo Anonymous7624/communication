@@ -1,1 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tiny Group Chat</title>
+    <style>
+      :root {
+        color-scheme: dark light;
+        --bg: #0f1216;
+        --panel: #171b22;
+        --border: #2a3140;
+        --text: #e8ecf3;
+        --muted: #9aa4b5;
+        --accent: #5b8cff;
+        --accent-dim: #3d62b8;
+        --danger: #ff6b6b;
+        --bubble: #222833;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f4f6fa;
+          --panel: #ffffff;
+          --border: #d7dde8;
+          --text: #141820;
+          --muted: #5c6575;
+          --accent: #2f6fed;
+          --accent-dim: #2557c4;
+          --danger: #c62828;
+          --bubble: #eef1f7;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        max-width: 720px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 0.75rem 1rem 1rem;
+        min-height: 0;
+      }
+      .gate,
+      .chat {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .gate {
+        justify-content: center;
+        gap: 0.75rem;
+        max-width: 360px;
+        margin: 0 auto;
+        width: 100%;
+      }
+      label {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      input[type="password"],
+      input[type="text"] {
+        width: 100%;
+        padding: 0.65rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        font-size: 1rem;
+      }
+      input:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        padding: 0.55rem 0.9rem;
+        background: var(--panel);
+        color: var(--text);
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent-dim);
+        color: #fff;
+        font-weight: 600;
+      }
+      button.primary:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .row {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      .messages {
+        flex: 1;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.65rem;
+        background: var(--panel);
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        min-height: 200px;
+      }
+      .msg {
+        padding: 0.45rem 0.6rem;
+        border-radius: 8px;
+        background: var(--bubble);
+        border: 1px solid var(--border);
+      }
+      .msg-meta {
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-bottom: 0.2rem;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .msg-body {
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 0.95rem;
+        line-height: 1.35;
+      }
+      .composer {
+        margin-top: 0.65rem;
+        display: flex;
+        gap: 0.5rem;
+        align-items: flex-end;
+      }
+      .composer textarea {
+        flex: 1;
+        resize: vertical;
+        min-height: 2.6rem;
+        max-height: 8rem;
+        padding: 0.55rem 0.65rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        font: inherit;
+      }
+      .composer textarea:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .status {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 0.35rem;
+        min-height: 1.1em;
+      }
+      .error {
+        color: var(--danger);
+        font-size: 0.85rem;
+      }
+      .hint {
+        font-size: 0.78rem;
+        color: var(--muted);
+        line-height: 1.35;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Tiny Group Chat</h1>
+      <div class="row" id="header-actions" hidden>
+        <button type="button" id="logout-btn">Log out</button>
+      </div>
+    </header>
+    <main>
+      <section class="gate" id="gate">
+        <div>
+          <label for="api-base">Worker URL (no trailing slash)</label>
+          <input type="text" id="api-base" autocomplete="off" placeholder="https://your-worker.workers.dev" />
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input type="password" id="password" autocomplete="current-password" />
+        </div>
+        <p class="hint" id="gate-hint">
+          Set the Worker URL once; it is saved in this browser. Deploy the Worker and point
+          <code>ALLOWED_ORIGIN</code> at your GitHub Pages site.
+        </p>
+        <button type="button" class="primary" id="login-btn">Enter chat</button>
+        <p class="error" id="gate-error" hidden></p>
+      </section>
 
+      <section class="chat" id="chat" hidden>
+        <div class="row" style="margin-bottom: 0.5rem">
+          <div style="flex: 1">
+            <label for="display-name">Display name</label>
+            <input type="text" id="display-name" maxlength="64" placeholder="How you appear" />
+          </div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="composer">
+          <textarea id="message-input" rows="2" maxlength="2000" placeholder="Message the group…"></textarea>
+          <button type="button" class="primary" id="send-btn">Send</button>
+        </div>
+        <div class="status" id="poll-status"></div>
+        <p class="error" id="chat-error" hidden></p>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const STORAGE_TOKEN = "tiny_chat_token";
+        const STORAGE_API = "tiny_chat_api_base";
+        const STORAGE_NAME = "tiny_chat_display_name";
+
+        // Default Worker origin for local testing; override in the UI or localStorage.
+        const DEFAULT_API_BASE = "";
+
+        const gate = document.getElementById("gate");
+        const chat = document.getElementById("chat");
+        const headerActions = document.getElementById("header-actions");
+        const apiBaseInput = document.getElementById("api-base");
+        const passwordInput = document.getElementById("password");
+        const loginBtn = document.getElementById("login-btn");
+        const gateError = document.getElementById("gate-error");
+        const logoutBtn = document.getElementById("logout-btn");
+        const messagesEl = document.getElementById("messages");
+        const messageInput = document.getElementById("message-input");
+        const sendBtn = document.getElementById("send-btn");
+        const pollStatus = document.getElementById("poll-status");
+        const chatError = document.getElementById("chat-error");
+        const displayNameInput = document.getElementById("display-name");
+
+        let pollTimer = null;
+        let lastMessagesJson = "";
+
+        function normalizeApiBase(s) {
+          return (s || "").trim().replace(/\/+$/, "");
+        }
+
+        function getApiBase() {
+          const fromStorage = localStorage.getItem(STORAGE_API);
+          return normalizeApiBase(fromStorage || DEFAULT_API_BASE);
+        }
+
+        function setApiBase(v) {
+          const n = normalizeApiBase(v);
+          if (n) localStorage.setItem(STORAGE_API, n);
+          else localStorage.removeItem(STORAGE_API);
+        }
+
+        function getToken() {
+          return localStorage.getItem(STORAGE_TOKEN) || "";
+        }
+
+        function setToken(t) {
+          if (t) localStorage.setItem(STORAGE_TOKEN, t);
+          else localStorage.removeItem(STORAGE_TOKEN);
+        }
+
+        function showGateError(msg) {
+          gateError.textContent = msg || "";
+          gateError.hidden = !msg;
+        }
+
+        function showChatError(msg) {
+          chatError.textContent = msg || "";
+          chatError.hidden = !msg;
+        }
+
+        function showChat() {
+          gate.hidden = true;
+          chat.hidden = false;
+          headerActions.hidden = false;
+        }
+
+        function showGate() {
+          chat.hidden = true;
+          gate.hidden = false;
+          headerActions.hidden = true;
+          if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+        }
+
+        function formatTime(ts) {
+          try {
+            const d = new Date(ts);
+            return d.toLocaleString(undefined, {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+          } catch {
+            return "";
+          }
+        }
+
+        function renderMessages(list) {
+          messagesEl.innerHTML = "";
+          if (!list.length) {
+            const empty = document.createElement("div");
+            empty.className = "hint";
+            empty.textContent = "No messages yet. Say hello.";
+            messagesEl.appendChild(empty);
+            return;
+          }
+          for (const m of list) {
+            const wrap = document.createElement("div");
+            wrap.className = "msg";
+            const meta = document.createElement("div");
+            meta.className = "msg-meta";
+            const who = document.createElement("span");
+            who.textContent = m.from || "anon";
+            const when = document.createElement("span");
+            when.textContent = formatTime(m.ts);
+            meta.appendChild(who);
+            meta.appendChild(when);
+            const body = document.createElement("div");
+            body.className = "msg-body";
+            body.textContent = m.text || "";
+            wrap.appendChild(meta);
+            wrap.appendChild(body);
+            messagesEl.appendChild(wrap);
+          }
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        async function apiFetch(path, options) {
+          const base = getApiBase();
+          if (!base) throw new Error("Set the Worker URL first.");
+          const url = base + path;
+          const headers = Object.assign({}, options && options.headers);
+          if (options && options.json !== undefined) {
+            headers["Content-Type"] = "application/json";
+          }
+          const token = getToken();
+          if (token) headers["Authorization"] = "Bearer " + token;
+          const res = await fetch(url, {
+            method: options && options.method ? options.method : "GET",
+            headers,
+            body:
+              options && options.json !== undefined ? JSON.stringify(options.json) : options && options.body,
+          });
+          const text = await res.text();
+          let data = null;
+          try {
+            data = text ? JSON.parse(text) : null;
+          } catch {
+            data = { error: text || "Invalid response" };
+          }
+          if (!res.ok) {
+            const err = (data && data.error) || res.statusText || "Request failed";
+            const e = new Error(err);
+            e.status = res.status;
+            throw e;
+          }
+          return data;
+        }
+
+        async function refreshMessages() {
+          pollStatus.textContent = "Syncing…";
+          const data = await apiFetch("/messages", { method: "GET" });
+          const json = JSON.stringify(data.messages || []);
+          if (json !== lastMessagesJson) {
+            lastMessagesJson = json;
+            renderMessages(data.messages || []);
+          }
+          pollStatus.textContent = "Last sync: " + new Date().toLocaleTimeString();
+          showChatError("");
+        }
+
+        function startPolling() {
+          if (pollTimer) clearInterval(pollTimer);
+          pollTimer = setInterval(function () {
+            refreshMessages().catch(function (e) {
+              if (e.status === 401) {
+                setToken("");
+                showGate();
+                showGateError("Session expired or invalid. Log in again.");
+              } else {
+                showChatError(e.message || "Poll failed");
+              }
+            });
+          }, 2000);
+        }
+
+        async function sendMessage() {
+          const text = (messageInput.value || "").trim();
+          if (!text) return;
+          sendBtn.disabled = true;
+          showChatError("");
+          try {
+            const from = (displayNameInput.value || "").trim() || "anon";
+            localStorage.setItem(STORAGE_NAME, from);
+            await apiFetch("/messages", {
+              method: "POST",
+              json: { text: text, from: from },
+            });
+            messageInput.value = "";
+            await refreshMessages();
+          } catch (e) {
+            if (e.status === 401) {
+              setToken("");
+              showGate();
+              showGateError("Session expired or invalid. Log in again.");
+            } else {
+              showChatError(e.message || "Send failed");
+            }
+          } finally {
+            sendBtn.disabled = false;
+          }
+        }
+
+        loginBtn.addEventListener("click", async function () {
+          showGateError("");
+          const base = normalizeApiBase(apiBaseInput.value);
+          const password = passwordInput.value;
+          if (!base) {
+            showGateError("Enter your Worker URL.");
+            return;
+          }
+          if (!password) {
+            showGateError("Enter the password.");
+            return;
+          }
+          setToken("");
+          setApiBase(base);
+          loginBtn.disabled = true;
+          try {
+            const data = await apiFetch("/login", {
+              method: "POST",
+              json: { password: password },
+            });
+            if (!data.token) throw new Error("No token returned");
+            setToken(data.token);
+            passwordInput.value = "";
+            showChat();
+            await refreshMessages();
+            startPolling();
+          } catch (e) {
+            setToken("");
+            showGateError(e.message || "Login failed");
+          } finally {
+            loginBtn.disabled = false;
+          }
+        });
+
+        logoutBtn.addEventListener("click", function () {
+          setToken("");
+          lastMessagesJson = "";
+          showGate();
+        });
+
+        sendBtn.addEventListener("click", sendMessage);
+        messageInput.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" && !ev.shiftKey) {
+            ev.preventDefault();
+            sendMessage();
+          }
+        });
+
+        apiBaseInput.value = getApiBase();
+        const savedName = localStorage.getItem(STORAGE_NAME);
+        if (savedName) displayNameInput.value = savedName;
+
+        const existing = getToken();
+        if (existing && getApiBase()) {
+          showChat();
+          refreshMessages()
+            .then(function () {
+              startPolling();
+            })
+            .catch(function () {
+              setToken("");
+              showGate();
+              showGateError("Could not restore session. Log in again.");
+            });
+        }
+      })();
+    </script>
+  </body>
+</html>

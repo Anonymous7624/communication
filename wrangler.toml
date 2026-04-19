@@ -1,0 +1,14 @@
+name = "tiny-group-chat"
+main = "worker/index.js"
+compatibility_date = "2024-12-01"
+
+# Create KV: wrangler kv namespace create CHAT_KV
+# Paste the returned id into `id` (and optionally the preview id into `preview_id`).
+[[kv_namespaces]]
+binding = "CHAT_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+preview_id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+# Pages origin that may call this Worker (exact match, no trailing slash).
+ALLOWED_ORIGIN = "http://localhost:8788"
